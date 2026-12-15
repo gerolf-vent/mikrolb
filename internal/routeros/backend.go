@@ -45,7 +45,9 @@ var (
 		"global",
 		"invalid",
 		"network",
+		"preferred", // read-only IPv6 lifetime (ROS 7.24)
 		"slave",
+		"valid", // read-only IPv6 lifetime (ROS 7.24)
 		"vrf",
 	}
 )
