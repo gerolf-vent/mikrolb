@@ -2,7 +2,7 @@
 go = "1.26.12"
 ko = "0.19.1"
 node = "24.24.0"
-pnpm = "11.19.0"
+pnpm = "11.29.1"
 
 [settings]
 lockfile = true
