@@ -1,0 +1,21 @@
+{
+  "show_wrap_guides": true,
+  "wrap_guides": [80, 120],
+  "lsp": {
+    "gopls": {
+      "binary": {
+        "path": "go",
+        "arguments": ["tool", "gopls"]
+      }
+    }
+  },
+  "languages": {
+    "Go": {
+      "format_on_save": "on",
+      "formatter": [
+        { "code_action": "source.organizeImports" },
+        "language_server" // gofmt via gopls
+      ]
+    }
+  }
+}
