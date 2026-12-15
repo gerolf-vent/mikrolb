@@ -1,0 +1,13 @@
+defaultBaseImage: cgr.dev/chainguard/static:latest
+defaultPlatforms:
+  - linux/amd64
+
+builds:
+  - id: mikrolb-controller
+    main: ./cmd/mikrolb-controller
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w

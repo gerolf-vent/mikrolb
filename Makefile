@@ -17,7 +17,6 @@ export PATH := $(PATH):$(shell go env GOPATH)/bin
 GOCMD=go
 
 # Container paramameters
-CONTAINER_ENGINE=$(notdir $(shell which podman 2>/dev/null || which docker 2>/dev/null))
 IMAGE_NAME=ghcr.io/gerolf-vent/mikrolb-controller
 GIT_TAG=$(shell git describe --tags --exact-match 2>/dev/null)
 GIT_TAG_VERSION=$(patsubst v%,%,$(GIT_TAG))
@@ -27,7 +26,7 @@ IMAGE_VERSION=$(if $(GIT_TAG_VERSION),$(GIT_TAG_VERSION),$(GIT_COMMIT))$(GIT_DIR
 
 build: code
 	@echo "Building container image..."
-	@$(CONTAINER_ENGINE) image build -f ./build/Containerfile --tag "$(IMAGE_NAME):$(IMAGE_VERSION)" .
+	@KO_DOCKER_REPO="$(IMAGE_NAME)" KO_CONFIG_PATH=ko.yaml ko build --bare --local --tags "$(IMAGE_VERSION)" ./cmd/mikrolb-controller
 
 docs:
 	@echo "Installing crd-ref-docs..."

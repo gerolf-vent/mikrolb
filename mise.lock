@@ -27,6 +27,40 @@ url = "https://dl.google.com/go/go1.26.12.darwin-amd64.tar.gz"
 checksum = "sha256:9c7ccefaccc9865cc5493fb02f6eddc053d45acbc6e86f30ab6c400613d7fcf4"
 url = "https://dl.google.com/go/go1.26.12.windows-amd64.zip"
 
+[[tools.ko]]
+version = "0.19.1"
+backend = "aqua:ko-build/ko"
+specifiers = ["0.19.1"]
+
+[tools.ko."platforms.linux-arm64"]
+checksum = "sha256:4099b2d1170d3b8a70e049237462efc2dd14d5fa30e9d2e5e108fb4f778cdd3f"
+checksum_source = "mise-versions"
+url = "https://github.com/ko-build/ko/releases/download/v0.19.1/ko_0.19.1_Linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/ko-build/ko/releases/assets/461171819"
+
+[tools.ko."platforms.linux-x64"]
+checksum = "sha256:635ac6ea3fd376c935fee597fbb29ab2c2449f49ef1655085fe3aa9c25fed7a5"
+url = "https://github.com/ko-build/ko/releases/download/v0.19.1/ko_0.19.1_Linux_x86_64.tar.gz"
+url_api = "https://api.github.com/repos/ko-build/ko/releases/assets/461171792"
+
+[tools.ko."platforms.macos-arm64"]
+checksum = "sha256:a1338c4140c8c94e789733e21b161a3de177b467cd3c388b634fe1a869574509"
+checksum_source = "mise-versions"
+url = "https://github.com/ko-build/ko/releases/download/v0.19.1/ko_0.19.1_Darwin_arm64.tar.gz"
+url_api = "https://api.github.com/repos/ko-build/ko/releases/assets/461171820"
+
+[tools.ko."platforms.macos-x64"]
+checksum = "sha256:1b4ed52a5e506a55b085c7f106eb743ee756c776cc90fa232a539a47ad665310"
+checksum_source = "mise-versions"
+url = "https://github.com/ko-build/ko/releases/download/v0.19.1/ko_0.19.1_Darwin_x86_64.tar.gz"
+url_api = "https://api.github.com/repos/ko-build/ko/releases/assets/461171805"
+
+[tools.ko."platforms.windows-x64"]
+checksum = "sha256:f70b0c9ea1874e81358a1886d478ebee9eb17d4f07e8dcaa779c4250a2aaea70"
+checksum_source = "mise-versions"
+url = "https://github.com/ko-build/ko/releases/download/v0.19.1/ko_0.19.1_Windows_x86_64.tar.gz"
+url_api = "https://api.github.com/repos/ko-build/ko/releases/assets/461171790"
+
 [[tools.node]]
 version = "24.24.0"
 backend = "core:node"

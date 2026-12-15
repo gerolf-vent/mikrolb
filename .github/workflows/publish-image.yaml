@@ -1,71 +1,57 @@
-name: Publish container image
+name: Build and Release Container Image
 
 on:
   push:
     tags:
-      - 'v*.*.*'
+      - 'v*'
 
 permissions:
   contents: read
   packages: write
-  id-token: none
-
-concurrency:
-  group: pages
-  cancel-in-progress: false
 
 jobs:
   build:
     name: Publish container image
     runs-on: ubuntu-latest
+    env:
+      KO_CONFIG_PATH: ko.yaml
+      VERSION: ${{ github.ref_name }}
     steps:
-      - uses: actions/checkout@v3
-      - id: manifest
+      # Image names must be lowercase, but github.repository keeps the owner's case.
+      - name: Set image repository
+        run: echo "KO_DOCKER_REPO=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: jdx/mise-action@c37c93293d6b742fc901e1406b8f764f6fb19dac # v2.4.4
+        with:
+          install_args: go ko
+
+      - name: Generate image metadata
+        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5.10.0
+        id: meta
+        with:
+          images: ${{ env.KO_DOCKER_REPO }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}
+
+      - name: Convert image tags to ko format
+        id: tags
         run: |
-          set -euo pipefail
+          TAGS=$(jq -r '.tags | map(split(":")[-1]) | join(",")' <<< "$DOCKER_METADATA_OUTPUT_JSON")
+          echo "tags=$TAGS" >> "$GITHUB_OUTPUT"
 
-          wget -qO ./build/yq https://github.com/mikefarah/yq/releases/latest/download/yq_linux_amd64
-          chmod +x ./build/yq
-
-          IMAGE_NAME="$(./build/yq eval '.package.name' ./build/melange.yaml)"
-
-          VERSION_FULL="${GITHUB_REF_NAME#v}"
-          EPOCH="0"
-          if [[ "$VERSION_FULL" =~ ^(.+)-r([0-9]+)$ ]]; then
-            VERSION_FULL="${BASH_REMATCH[1]}"
-            EPOCH="${BASH_REMATCH[2]}"
-          fi
-
-          if [[ ! "$VERSION_FULL" =~ ^([0-9]+\.[0-9]+\.[0-9]+)([.-].*)?$ ]]; then
-            echo "Unsupported tag format: ${GITHUB_REF_NAME}" >&2
-            exit 1
-          fi
-
-          VERSION_3="${BASH_REMATCH[1]}"
-          VERSION_1="$(echo "$VERSION_3" | cut -d. -f1)"
-          VERSION_2="$VERSION_1.$(echo "$VERSION_3" | cut -d. -f2)"
-
-          VERSION="$VERSION_3" EPOCH="$EPOCH" ./build/yq eval -i '.package.version = strenv(VERSION) | .package.epoch = (strenv(EPOCH) | tonumber)' ./build/melange.yaml
-
-          echo "version_full=${VERSION_FULL}-r${EPOCH}" >> $GITHUB_OUTPUT
-          echo "version=$VERSION_FULL" >> $GITHUB_OUTPUT
-          echo "version_3=$VERSION_3" >> $GITHUB_OUTPUT
-          echo "version_2=$VERSION_2" >> $GITHUB_OUTPUT
-          echo "version_1=$VERSION_1" >> $GITHUB_OUTPUT
-          echo "image_name=$IMAGE_NAME" >> $GITHUB_OUTPUT
-      - uses: chainguard-dev/actions/melange-build@v1.6.13
-        id: melange
+      - name: Log in to GHCR
+        uses: docker/login-action@81c6f93d4bc991e510b342a00b419b3bb4efc5c6 # v4.7.0
         with:
-          archs: x86_64
-          config: ./build/melange.yaml
-          sign-with-temporary-key: true
-          signing-key-path: ./build/melange.rsa
-          repository-path: ./build/packages
-          source-dir: ${{ github.workspace }}
-      - uses: chainguard-images/actions/apko-publish@v1.0.22
-        id: apko
-        with:
-          archs: amd64
-          config: ./build/apko.yaml
-          tag: "ghcr.io/${{ github.repository_owner }}/${{ steps.manifest.outputs.image_name }}:${{ steps.manifest.outputs.version_full }} ghcr.io/${{ github.repository_owner }}/${{ steps.manifest.outputs.image_name }}:${{ steps.manifest.outputs.version }} ghcr.io/${{ github.repository_owner }}/${{ steps.manifest.outputs.image_name }}:${{ steps.manifest.outputs.version_3 }} ghcr.io/${{ github.repository_owner }}/${{ steps.manifest.outputs.image_name }}:${{ steps.manifest.outputs.version_2 }} ghcr.io/${{ github.repository_owner }}/${{ steps.manifest.outputs.image_name }}:${{ steps.manifest.outputs.version_1 }} ghcr.io/${{ github.repository_owner }}/${{ steps.manifest.outputs.image_name }}:latest"
-          keyring-append: ./build/melange.rsa.pub
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Build image
+        env:
+          TAGS: ${{ steps.tags.outputs.tags }}
+        run: ko build --bare --tags "$TAGS" ./cmd/mikrolb-controller
