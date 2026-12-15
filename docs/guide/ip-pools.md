@@ -52,7 +52,7 @@ kubectl get ippool
 `autoAssign` controls whether the pool can be used automatically. When it is `true`, MikroLB may choose the pool without an explicit request from the Service. When it is `false`, Services must request the pool by name.
 
 `advertise` controls whether MikroLB asks RouterOS to advertise the address on an interface. Set it to `false` when you want MikroLB to allocate the address and configure load balancing, but not add the address to the router interface.
-Advertised addresses are also added to the `mikrolb-ips` address list, so the firewall rejects traffic to ports on them that are not handled by a load balancer (see [Adjust router firewall rules](./installation#adjust-router-firewall-rules)).
+Advertised addresses are also added to the `mikrolb-ips` address list, so the firewall rejects traffic to ports on them that are not handled by a load balancer (see [Adjust router firewall rules](./installation.md#adjust-router-firewall-rules)).
 
 `interfaceName` is optional. If you set it, MikroLB uses that interface for ARP or NDP advertisement. If you leave it empty, MikroTik will try to choose one based on the routing table in RouterOS.
 
@@ -122,4 +122,4 @@ spec:
 
 ## See also
 
-- [API Reference: IPPool](../reference/api#ippool)
+- [API Reference: IPPool](../reference/api.md#ippool)

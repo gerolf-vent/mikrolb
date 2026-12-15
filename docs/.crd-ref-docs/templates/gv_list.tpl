@@ -1,10 +1,5 @@
 {{- define "gvList" -}}
 {{- $groupVersions := . -}}
----
-title: API Reference
-outline: [2, 4]
----
-
 # API Reference
 
 ## Packages

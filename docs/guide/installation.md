@@ -29,9 +29,8 @@ An user account is required which MikroLB will use for authentication.
 /user/add name=mikrolb comment="MikroLB controller" group=mikrolb
 ```
 
-::: info
-The `sniff` and `test` policies are only required if you also enable the traffic generator (`/system/device-mode/print`) and want MikroLB to emit gratuitous ARP/NDP advertisements. The feature will be automatically disabled, if the policies are missing.
-:::
+> [!NOTE]
+> The `sniff` and `test` policies are only required if you also enable the traffic generator (`/system/device-mode/print`) and want MikroLB to emit gratuitous ARP/NDP advertisements. The feature will be automatically disabled, if the policies are missing.
 
 ## Deploy MikroLB
 
@@ -73,20 +72,18 @@ The `input` chain reject rule rejects all non-ICMP traffic to MikroLB-managed IP
 | `mikrolb-ips` | All advertised IPs (load balancer and SNAT IPs) | filter `input` reject rule |
 | `mikrolb-lb-ips` | All load balancer IPs | mangle and dstnat rules |
 
-::: warning
-Only IPs from pools with `advertise: true` are added to `mikrolb-ips`. If you assign an IP from a pool without advertisement to the router yourself, it is not covered by the reject rule.
-:::
+> [!WARNING]
+> Only IPs from pools with `advertise: true` are added to `mikrolb-ips`. If you assign an IP from a pool without advertisement to the router yourself, it is not covered by the reject rule.
 
-::: tip
-It's also highly recommended to fasttrack and accept established connections early.
-
-```sh
-/ip/firewall/filter add place-before=0 chain=forward action=accept connection-state=established,related comment="accept established connections"
-/ip/firewall/filter add place-before=0 chain=forward action=fasttrack-connection connection-state=established,related comment="fasttrack established connections"
-
-/ipv6/firewall/filter add place-before=0 chain=forward action=accept connection-state=established,related comment="accept established connections"
-/ipv6/firewall/filter add place-before=0 chain=forward action=fasttrack-connection connection-state=established,related comment="fasttrack established connections"
-```
-
-The FastTrack rule should appear before the accept rule. The `place-before=0` inserts both rules at the top of the chain, so the commands have to be executed in this reversed order.
-:::
+> [!TIP]
+> It's also highly recommended to fasttrack and accept established connections early.
+>
+> ```sh
+> /ip/firewall/filter add place-before=0 chain=forward action=accept connection-state=established,related comment="accept established connections"
+> /ip/firewall/filter add place-before=0 chain=forward action=fasttrack-connection connection-state=established,related comment="fasttrack established connections"
+>
+> /ipv6/firewall/filter add place-before=0 chain=forward action=accept connection-state=established,related comment="accept established connections"
+> /ipv6/firewall/filter add place-before=0 chain=forward action=fasttrack-connection connection-state=established,related comment="fasttrack established connections"
+> ```
+>
+> The FastTrack rule should appear before the accept rule. The `place-before=0` inserts both rules at the top of the chain, so the commands have to be executed in this reversed order.

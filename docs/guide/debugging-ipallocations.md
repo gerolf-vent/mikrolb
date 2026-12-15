@@ -119,6 +119,6 @@ kubectl -n mikrolb-system logs deploy/mikrolb-controller
 
 ## See Also
 
-- [Services](./services)
-- [IP Pools](./ip-pools)
-- [API Reference: IPAllocation](../reference/api#ipallocation)
+- [Services](./services.md)
+- [IP Pools](./ip-pools.md)
+- [API Reference: IPAllocation](../reference/api.md#ipallocation)
