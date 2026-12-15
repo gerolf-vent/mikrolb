@@ -4,7 +4,7 @@
 
 <div class="crd-type">
 
-### {{ $type.Name }}{{ if $type.GVK }} <Badge type="info" text="Kind" />{{ end }}
+### {{ $type.Name }}
 
 {{ $type.Doc | replace "\n\n" "<<PARA>>" | replace "\n" " " | replace "<<PARA>>" "\n\n" }}
 
@@ -54,8 +54,8 @@ _Validation:_
 
 {{- define "type_validation" -}}
 {{- range .Validation -}}
-{{- if hasPrefix "Required:" . }} <Badge type="danger" text="Required" /><br>{{- end -}}
-{{- if hasPrefix "Optional:" . }} <Badge type="tip" text="Optional" /><br>{{- end -}}
+{{- if hasPrefix "Required:" . }} **Required**<br>{{- end -}}
+{{- if hasPrefix "Optional:" . }} Optional<br>{{- end -}}
 {{- end -}}
 {{- range .Validation -}}
 {{- if not (or (hasPrefix "Required:" .) (hasPrefix "Optional:" .)) -}}

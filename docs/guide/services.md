@@ -23,9 +23,8 @@ spec:
 
 From there, add annotations to control how MikroLB allocates addresses.
 
-::: info
-If the controller is configured as the default load balancer, a `LoadBalancer` Service without an explicit `loadBalancerClass` is also handled by MikroLB.
-:::
+> [!NOTE]
+> If the controller is configured as the default load balancer, a `LoadBalancer` Service without an explicit `loadBalancerClass` is also handled by MikroLB.
 
 ## Load Balancer Annotations
 
@@ -70,9 +69,8 @@ metadata:
     mikrolb.de/snat-ips: use-lb-ips
 ```
 
-::: tip
-You can also use the `mikrolb.de/snat-ips` and `mikrolb.de/snat-enabled` annotations on services that don't have the type `LoadBalancer` or match the `loadBalancerClass` of MikroLB. This will not interfere with other load balancers in Kubernetes.
-:::
+> [!TIP]
+> You can also use the `mikrolb.de/snat-ips` and `mikrolb.de/snat-enabled` annotations on services that don't have the type `LoadBalancer` or match the `loadBalancerClass` of MikroLB. This will not interfere with other load balancers in Kubernetes.
 
 ## Common Patterns
 
@@ -162,5 +160,5 @@ Allocation errors are surfaced on the `IPAllocation` itself. `kubectl get ipallo
 
 ## See Also
 
-- [IP Pools](./ip-pools)
-- [Service Annotations](../reference/annotations)
+- [IP Pools](./ip-pools.md)
+- [Service Annotations](../reference/annotations.md)
