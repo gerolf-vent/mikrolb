@@ -17,9 +17,9 @@ jobs:
       KO_CONFIG_PATH: ko.yaml
       VERSION: ${{ github.ref_name }}
     steps:
-      # Image names must be lowercase, but github.repository keeps the owner's case.
+      # Image names must be lowercase, but github.repository_owner keeps the owner's case.
       - name: Set image repository
-        run: echo "KO_DOCKER_REPO=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+        run: echo "KO_DOCKER_REPO=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/mikrolb-controller" >> "$GITHUB_ENV"
 
       - name: Check out repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
