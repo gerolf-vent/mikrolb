@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 )
@@ -171,7 +172,18 @@ func (m *RouterOS) handlePut(w http.ResponseWriter, r *http.Request, path string
 	m.nextID++
 	fields := copyMap(body)
 	fields[".id"] = id
-	m.resources[path] = append(m.resources[path], RouterOSResource{ID: id, Fields: fields})
+
+	// Like RouterOS, insert before the referenced entry if `place-before` is
+	// given (it is not a stored property), otherwise append.
+	placeBefore, _ := fields["place-before"].(string)
+	delete(fields, "place-before")
+	res := RouterOSResource{ID: id, Fields: fields}
+	idx := slices.IndexFunc(m.resources[path], func(r RouterOSResource) bool { return r.ID == placeBefore })
+	if placeBefore != "" && idx >= 0 {
+		m.resources[path] = slices.Insert(m.resources[path], idx, res)
+	} else {
+		m.resources[path] = append(m.resources[path], res)
+	}
 
 	writeJSON(w, http.StatusCreated, fields)
 }
