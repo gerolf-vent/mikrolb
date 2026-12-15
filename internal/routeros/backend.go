@@ -4,6 +4,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"maps"
 	"net"
 	"net/netip"
 	"slices"
@@ -102,7 +103,7 @@ func (m *backend) Setup() error {
 	defer m.mu.Unlock()
 
 	for _, ipFamily := range []core.IPFamily{core.IPv4, core.IPv6} {
-		_, err := m.ensureLBRejectRule(ipFamily)
+		_, err := m.ensureRejectRule(ipFamily)
 		if err != nil {
 			return fmt.Errorf("failed to ensure LB reject rule for family %s: %w", ipFamily, err)
 		}
@@ -143,7 +144,14 @@ func (m *backend) EnsureIPAdvertisement(ip netip.Addr, interfaceName string) (st
 		}
 	}
 
-	_, err := m.ensureIPAdvertisement(ip, interfaceName)
+	// Add the IP to the managed IPs list before advertising it, so the reject
+	// rule protects it as soon as the router starts accepting traffic for it.
+	_, err := m.ensureIPsListEntry(ip)
+	if err != nil {
+		return "", fmt.Errorf("failed to ensure IPs list entry: %w", err)
+	}
+
+	_, err = m.ensureIPAdvertisement(ip, interfaceName)
 	if err != nil {
 		return "", err
 	}
@@ -160,7 +168,19 @@ func (m *backend) DeleteIPAdvertisement(ip netip.Addr) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	return m.deleteIPAvertisement(ip)
+	err := m.deleteIPAvertisement(ip)
+	if err != nil {
+		return err
+	}
+
+	// Remove the IP from the managed IPs list only after the advertisement is
+	// gone, so the IP is never reachable without being protected by the reject rule.
+	err = m.deleteIPsListEntry(ip)
+	if err != nil {
+		return fmt.Errorf("failed to delete IPs list entry: %w", err)
+	}
+
+	return nil
 }
 
 func (m *backend) EnsureService(svc *core.Service) error {
@@ -258,6 +278,10 @@ func (m *backend) DeleteService(name, uid string) error {
 	}
 
 	return errors.Join(errs...)
+}
+
+func (m *backend) getIPsListName() string {
+	return "mikrolb-ips"
 }
 
 func (m *backend) getLBIPsListName() string {
@@ -429,7 +453,7 @@ func (m *backend) ensureLBAcceptRule(family core.IPFamily) (gjson.Result, error)
 	return resp[0], nil
 }
 
-func (m *backend) ensureLBRejectRule(family core.IPFamily) (gjson.Result, error) {
+func (m *backend) ensureRejectRule(family core.IPFamily) (gjson.Result, error) {
 	var icmpProtocol string
 	switch family {
 	case core.IPv4:
@@ -440,27 +464,65 @@ func (m *backend) ensureLBRejectRule(family core.IPFamily) (gjson.Result, error)
 		return gjson.Result{}, fmt.Errorf("unsupported ip family: %s", family)
 	}
 
-	lbIPsListName := m.getLBIPsListName()
+	path := fmt.Sprintf("/%s/firewall/filter", getAPIIPFamily(family))
+	ipsListName := m.getIPsListName()
+
+	req := api.Request{
+		"chain":            "input",
+		"action":           "reject",
+		"reject-with":      "icmp-admin-prohibited",
+		"protocol":         "!" + icmpProtocol,
+		"dst-address-list": ipsListName,
+		"comment":          "mikrolb: reject unmatched LB/SNAT ports",
+		"disabled":         false,
+		"log":              false, // Fix: For patch to work
+	}
+	query := api.Query{
+		"chain":            "input",
+		"action":           "reject",
+		"dst-address-list": ipsListName,
+	}
+
+	// Migrate legacy rules matching the LB IPs list (created by older versions)
+	legacyRules, err := m.client.Get(path, api.Query{
+		"chain":            "input",
+		"action":           "reject",
+		"dst-address-list": m.getLBIPsListName(),
+	})
+	if err != nil {
+		return gjson.Result{}, fmt.Errorf("failed to get legacy reject rules: %w", err)
+	}
+	if len(legacyRules.Array()) > 0 {
+		existingRules, err := m.client.Get(path, query)
+		if err != nil {
+			return gjson.Result{}, fmt.Errorf("failed to get existing reject rules: %w", err)
+		}
+
+		// Add the new rule just before the legacy rule to keep its position in
+		// the chain, unless a previous (interrupted) migration already added it
+		if len(existingRules.Array()) == 0 {
+			placedReq := maps.Clone(req)
+			placedReq["place-before"] = legacyRules.Get("0.\\.id").String()
+			_, err = m.client.Put(path, placedReq)
+			if err != nil {
+				return gjson.Result{}, fmt.Errorf("failed to add reject rule: %w", err)
+			}
+		}
+
+		// Remove the legacy rules only after the new rule is in place, so
+		// there is no window without a reject rule
+		for _, legacyRule := range legacyRules.Array() {
+			id := legacyRule.Get("\\.id").String()
+			if err := m.client.Delete(fmt.Sprintf("%s/%s", path, id)); err != nil {
+				return gjson.Result{}, fmt.Errorf("failed to delete legacy reject rule with id %s: %w", id, err)
+			}
+		}
+	}
 
 	resp, err := m.client.Sync(
-		fmt.Sprintf("/%s/firewall/filter", getAPIIPFamily(family)),
-		[]api.Request{
-			{
-				"chain":            "input",
-				"action":           "reject",
-				"reject-with":      "icmp-admin-prohibited",
-				"protocol":         "!" + icmpProtocol,
-				"dst-address-list": lbIPsListName,
-				"comment":          "mikrolb: reject unmatched LB ports",
-				"disabled":         false,
-				"log":              false, // Fix: For patch to work
-			},
-		},
-		api.Query{
-			"chain":            "input",
-			"action":           "reject",
-			"dst-address-list": lbIPsListName,
-		},
+		path,
+		[]api.Request{req},
+		query,
 		nil, // No custom filter
 		nil, // No id function, as we only expect one rule
 		ignoredIPFirewallFields,
@@ -470,6 +532,72 @@ func (m *backend) ensureLBRejectRule(family core.IPFamily) (gjson.Result, error)
 	}
 
 	return resp[0], nil
+}
+
+func (m *backend) ensureIPsListEntry(ip netip.Addr) ([]gjson.Result, error) {
+	family := core.GetIPFamily(ip)
+
+	var mask string
+	switch family {
+	case core.IPv4:
+		// Fix: RouterOS removes a /32 from ipv4 addresses, so we must not add a mask here
+	case core.IPv6:
+		mask = "/128"
+	default:
+		return nil, fmt.Errorf("unsupported family: %s", family)
+	}
+
+	address := ip.String() + mask
+
+	return m.client.Sync(
+		fmt.Sprintf("/%s/firewall/address-list", getAPIIPFamily(family)),
+		[]api.Request{
+			{
+				"list":     m.getIPsListName(),
+				"address":  address,
+				"comment":  "mikrolb: allocated IP",
+				"disabled": false,
+			},
+		},
+		api.Query{
+			"list":    m.getIPsListName(),
+			"address": address,
+		},
+		nil, // No custom filter
+		nil, // There should only be one entry per IP, so no need for a custom id function
+		ignoredIPListFields,
+	)
+}
+
+func (m *backend) deleteIPsListEntry(ip netip.Addr) error {
+	family := core.GetIPFamily(ip)
+
+	var mask string
+	switch family {
+	case core.IPv4:
+		// Fix: RouterOS removes a /32 from ipv4 addresses, so we must not add a mask here
+	case core.IPv6:
+		mask = "/128"
+	default:
+		return fmt.Errorf("unsupported family: %s", family)
+	}
+
+	_, err := m.client.Sync(
+		fmt.Sprintf("/%s/firewall/address-list", getAPIIPFamily(family)),
+		nil, // Delete all matching entries
+		api.Query{
+			"list":    m.getIPsListName(),
+			"address": ip.String() + mask,
+		},
+		// Only delete entries managed by mikrolb
+		func(r gjson.Result) bool {
+			return strings.HasPrefix(r.Get("comment").String(), "mikrolb:")
+		},
+		nil, // No id function required for pruning
+		nil, // Ignored fields don't matter
+	)
+
+	return err
 }
 
 func (m *backend) ensureLBIPsList(family core.IPFamily, svc *core.Service) ([]gjson.Result, error) {

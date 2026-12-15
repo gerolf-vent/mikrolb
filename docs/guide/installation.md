@@ -60,11 +60,22 @@ After MikroLB has run at least once, you can see the following rules appear in t
 
 | Table | Chain | Rule comment | Ordering notice |
 | ----- | ----- | ------------ | --------------- |
-| filter | input | `mikrolb: reject unmatched LB ports` | First rule or directly after accepting established connections |
+| filter | input | `mikrolb: reject unmatched LB/SNAT ports` | First rule or directly after accepting established connections |
 | filter | forward | `mikrolb: accept LB connections` | First rule or directly after accepting established connections |
 | nat | dstnat | `mikrolb: LB connections` | First rule |
 | nat | srcnat | `mikrolb: SNAT connections` | First rule |
 | mangle | prerouting | `mikrolb: LB connections` | Does not matter |
+
+The `input` chain reject rule rejects all non-ICMP traffic to MikroLB-managed IPs that is not handled by a load balancer port, so services running on the router itself (e.g. SSH, WinBox or DNS) are not reachable on these IPs. It matches the following address lists, which MikroLB manages for you:
+
+| Address list | Contents | Used by |
+| ------------ | -------- | ------- |
+| `mikrolb-ips` | All advertised IPs (load balancer and SNAT IPs) | filter `input` reject rule |
+| `mikrolb-lb-ips` | All load balancer IPs | mangle and dstnat rules |
+
+::: warning
+Only IPs from pools with `advertise: true` are added to `mikrolb-ips`. If you assign an IP from a pool without advertisement to the router yourself, it is not covered by the reject rule.
+:::
 
 ::: tip
 It's also highly recommended to fasttrack and accept established connections early.
