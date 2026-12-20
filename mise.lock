@@ -28,38 +28,39 @@ checksum = "sha256:d32fac0b088b92c35df5c230fd5e8a71f3b68c5196c5c53dd349cbcb989e1
 url = "https://dl.google.com/go/go1.27.5.windows-amd64.zip"
 
 [[tools.ko]]
-version = "0.19.1"
+version = "0.19.2"
 backend = "aqua:ko-build/ko"
-specifiers = ["0.19.1"]
+specifiers = ["0.19.2"]
 
 [tools.ko."platforms.linux-arm64"]
-checksum = "sha256:4099b2d1170d3b8a70e049237462efc2dd14d5fa30e9d2e5e108fb4f778cdd3f"
+checksum = "sha256:fbc3b2cd37ada3938ac6c7ad6e797d36a1c6e70ec5a6eda633536d8e06c83cc4"
 checksum_source = "mise-versions"
-url = "https://github.com/ko-build/ko/releases/download/v0.19.1/ko_0.19.1_Linux_arm64.tar.gz"
-url_api = "https://api.github.com/repos/ko-build/ko/releases/assets/461171819"
+url = "https://github.com/ko-build/ko/releases/download/v0.19.2/ko_0.19.2_Linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/ko-build/ko/releases/assets/885362487"
 
 [tools.ko."platforms.linux-x64"]
-checksum = "sha256:635ac6ea3fd376c935fee597fbb29ab2c2449f49ef1655085fe3aa9c25fed7a5"
-url = "https://github.com/ko-build/ko/releases/download/v0.19.1/ko_0.19.1_Linux_x86_64.tar.gz"
-url_api = "https://api.github.com/repos/ko-build/ko/releases/assets/461171792"
+checksum = "sha256:2ef517e70f5a9cfc5479f2ad1e0a81616c1b2353f60104332a59d8a7fffdfac9"
+checksum_source = "mise-versions"
+url = "https://github.com/ko-build/ko/releases/download/v0.19.2/ko_0.19.2_Linux_x86_64.tar.gz"
+url_api = "https://api.github.com/repos/ko-build/ko/releases/assets/885362492"
 
 [tools.ko."platforms.macos-arm64"]
-checksum = "sha256:a1338c4140c8c94e789733e21b161a3de177b467cd3c388b634fe1a869574509"
+checksum = "sha256:f45e8826bceb0c90ae8a423b20e333e7724147fd1ff394088c07dad27a2309ca"
 checksum_source = "mise-versions"
-url = "https://github.com/ko-build/ko/releases/download/v0.19.1/ko_0.19.1_Darwin_arm64.tar.gz"
-url_api = "https://api.github.com/repos/ko-build/ko/releases/assets/461171820"
+url = "https://github.com/ko-build/ko/releases/download/v0.19.2/ko_0.19.2_Darwin_arm64.tar.gz"
+url_api = "https://api.github.com/repos/ko-build/ko/releases/assets/885362762"
 
 [tools.ko."platforms.macos-x64"]
-checksum = "sha256:1b4ed52a5e506a55b085c7f106eb743ee756c776cc90fa232a539a47ad665310"
+checksum = "sha256:649a9803d32d24a31642f4af2bbf4226f53ae3e66ddc5ba3c373e642de36c1dd"
 checksum_source = "mise-versions"
-url = "https://github.com/ko-build/ko/releases/download/v0.19.1/ko_0.19.1_Darwin_x86_64.tar.gz"
-url_api = "https://api.github.com/repos/ko-build/ko/releases/assets/461171805"
+url = "https://github.com/ko-build/ko/releases/download/v0.19.2/ko_0.19.2_Darwin_x86_64.tar.gz"
+url_api = "https://api.github.com/repos/ko-build/ko/releases/assets/885362743"
 
 [tools.ko."platforms.windows-x64"]
-checksum = "sha256:f70b0c9ea1874e81358a1886d478ebee9eb17d4f07e8dcaa779c4250a2aaea70"
+checksum = "sha256:e2f8c724cda00032053bfbffbc87f73a209d40180c8e7ba01124a8fddadc7240"
 checksum_source = "mise-versions"
-url = "https://github.com/ko-build/ko/releases/download/v0.19.1/ko_0.19.1_Windows_x86_64.tar.gz"
-url_api = "https://api.github.com/repos/ko-build/ko/releases/assets/461171790"
+url = "https://github.com/ko-build/ko/releases/download/v0.19.2/ko_0.19.2_Windows_x86_64.tar.gz"
+url_api = "https://api.github.com/repos/ko-build/ko/releases/assets/885362490"
 
 [[tools.node]]
 version = "26.15.0"
